@@ -1,7 +1,7 @@
 {
    project =
    {
-      description="☄️ MulleCGNanovgGL is the OpenGL implementation of MulleCGNanovg";
+      description="Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.";
       domain="github";
       language="c";
       dialect="objc";
@@ -10,12 +10,11 @@
       repo="MulleCGNanovgGL";
       homepage="https://github.com/MulleUI/MulleCGNanovgGL";
       license="UNLICENSED";
-      version="0.1.1";
    };
    dependencies =
    (
       {
-         description="🛰️ MulleCGNanovg is the nanovg rendering backend for MulleCG";
+         description="Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.";
          domain="github";
          name="MulleCGNanovg";
          repo="MulleCGNanovg";
@@ -25,9 +24,9 @@
       {
          description="📒 Lists mulle-objc runtime information contained in executables.";
          domain="github";
-         name="mulle-objc-list";
-         repo="mulle-objc-list";
-         url="https://github.com/mulle-objc/mulle-objc-list";
+         name="mulle-objc-tools";
+         repo="mulle-objc-tools";
+         url="https://github.com/mulle-objc/mulle-objc-tools";
          user="mulle-objc";
       }
    );

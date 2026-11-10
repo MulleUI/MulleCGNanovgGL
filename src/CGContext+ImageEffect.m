@@ -52,12 +52,49 @@ static float   s_quadVertices[] =
 };
 
 
-static void   applyUniforms( CGShaderID shader, struct CGUniform *uniforms, NSUInteger count)
+static BOOL   bindSamplerTexture( CGContext *self,
+                                  struct CGUniform *uniform,
+                                  NSUInteger unit)
+{
+   GLint   filter;
+   void    *gpuTexture;
+   GLint   wrapS;
+   GLint   wrapT;
+
+   if( ! uniform->sampler.textureID || unit > 15)
+      return( NO);
+
+   gpuTexture = [self gpuTextureForTextureID:uniform->sampler.textureID];
+   if( ! gpuTexture)
+      return( NO);
+
+   glActiveTexture( GL_TEXTURE0 + (GLenum) unit);
+   glBindTexture( GL_TEXTURE_2D, (GLuint) (uintptr_t) gpuTexture);
+
+   filter = (uniform->sampler.textureFlags & CGImageFlagNearest) ? GL_NEAREST : GL_LINEAR;
+   wrapS  = (uniform->sampler.textureFlags & CGImageFlagRepeatX) ? GL_REPEAT : GL_CLAMP_TO_EDGE;
+   wrapT  = (uniform->sampler.textureFlags & CGImageFlagRepeatY) ? GL_REPEAT : GL_CLAMP_TO_EDGE;
+
+   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapS);
+   glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapT);
+   CGContextCheckBackendError( self, "bind sampler texture");
+   return( YES);
+}
+
+
+static void   applyUniforms( CGContext *self,
+                             CGShaderID shader,
+                             struct CGUniform *uniforms,
+                             NSUInteger count)
 {
    GLuint       program = (GLuint) (uintptr_t) shader;
    GLint        loc;
    NSUInteger   i;
+   NSUInteger   samplerUnit;
 
+   samplerUnit = 1;
    for( i = 0; i < count; i++)
    {
       loc = glGetUniformLocation( program, uniforms[ i].name);
@@ -74,6 +111,10 @@ static void   applyUniforms( CGShaderID shader, struct CGUniform *uniforms, NSUI
          glUniform2fv( loc, 1, uniforms[ i].vec2);
          break;
 
+      case CGUniformTypeVec3 :
+         glUniform3fv( loc, 1, uniforms[ i].vec3);
+         break;
+
       case CGUniformTypeVec4 :
          glUniform4fv( loc, 1, uniforms[ i].vec4);
          break;
@@ -81,14 +122,31 @@ static void   applyUniforms( CGShaderID shader, struct CGUniform *uniforms, NSUI
       case CGUniformTypeInt :
          glUniform1i( loc, uniforms[ i].intValue);
          break;
+
+      case CGUniformTypeSampler :
+         if( bindSamplerTexture( self, &uniforms[ i], samplerUnit))
+         {
+            glUniform1i( loc, (GLint) samplerUnit);
+            samplerUnit++;
+         }
+         break;
       }
    }
+
+   glActiveTexture( GL_TEXTURE0);
+}
+
+
+void   CGContextSetupForEffectRender( CGContext *context)
+{
+   [context setupForEffectRender];
 }
 
 
 static void  beginEffectRender( CGContext *self,
                                 CGImage *image,
                                 CGShaderID shader,
+                                CGFramebuffer *target,
                                 CGFramebuffer **p_framebuffer,
                                 struct CGFramebufferRenderInfo *p_memo,
                                 GLuint *p_VBO)
@@ -97,14 +155,18 @@ static void  beginEffectRender( CGContext *self,
 
    flags = [image textureFlags];
 
-   *p_framebuffer = [self framebufferWithSize:[image bitmapSize]
-                                textureFlags:flags
-                              nameUTF8String:"effect"];
+   if( target)
+      *p_framebuffer = target;
+   else
+      *p_framebuffer = [self framebufferWithSize:[image bitmapSize]
+                                    textureFlags:flags
+                                  nameUTF8String:"effect"];
 
    [*p_framebuffer beginFBRenderWithBackgroundColor:CGColorMakeClear()
                                   devicePixelRatio:1.0
                                    layerRenderInfo:p_memo];
-   [self suspendRender];
+
+   [self setupForEffectRender];
 
    glGenBuffers( 1, p_VBO);
    glBindBuffer( GL_ARRAY_BUFFER, *p_VBO);
@@ -154,7 +216,6 @@ static CGImage   *endEffectRender( CGContext *self,
    glDeleteBuffers( 1, &VBO);
    glUseProgram( 0);
 
-   [self resumeRender];
    [framebuffer endFBRender:p_memo];
 
    return( (CGImage *) framebuffer);
@@ -163,10 +224,35 @@ static CGImage   *endEffectRender( CGContext *self,
 
 @implementation CGContext( ImageEffectFuture)
 
+- (void) setupForEffectRender
+{
+   glDisable( GL_BLEND);
+   glDisable( GL_CULL_FACE);
+   glDisable( GL_DEPTH_TEST);
+   glDisable( GL_SCISSOR_TEST);
+   glDisable( GL_STENCIL_TEST);
+   glColorMask( GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+}
+
+
 - (CGImage *) imageByRenderingImage:(CGImage *) image
                          withShader:(CGShaderID) shader
                            uniforms:(struct CGUniform *) uniforms
                               count:(NSUInteger) count
+{
+   return( [self imageByRenderingImage:image
+                            withShader:shader
+                              uniforms:uniforms
+                                 count:count
+                                target:nil]);
+}
+
+
+- (CGImage *) imageByRenderingImage:(CGImage *) image
+                         withShader:(CGShaderID) shader
+                           uniforms:(struct CGUniform *) uniforms
+                              count:(NSUInteger) count
+                             target:(CGFramebuffer *) target
 {
    CGFramebuffer                  *framebuffer;
    struct CGFramebufferRenderInfo memo;
@@ -175,11 +261,14 @@ static CGImage   *endEffectRender( CGContext *self,
    if( ! image || ! shader)
       return( nil);
 
-   beginEffectRender( self, image, shader, &framebuffer, &memo, &VBO);
+   if( target && (target == (CGFramebuffer *) image || [target context] != self))
+      return( nil);
+
+   beginEffectRender( self, image, shader, target, &framebuffer, &memo, &VBO);
    if( ! framebuffer)
       return( nil);
 
-   applyUniforms( shader, uniforms, count);
+   applyUniforms( self, shader, uniforms, count);
 
    return( endEffectRender( self, image, framebuffer, &memo, VBO));
 }
@@ -197,7 +286,7 @@ static CGImage   *endEffectRender( CGContext *self,
    if( ! image || ! shader)
       return( nil);
 
-   beginEffectRender( self, image, shader, &framebuffer, &memo, &VBO);
+   beginEffectRender( self, image, shader, nil, &framebuffer, &memo, &VBO);
    if( ! framebuffer)
       return( nil);
 

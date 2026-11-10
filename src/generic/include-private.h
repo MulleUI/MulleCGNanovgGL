@@ -78,6 +78,9 @@
 #  elif MULLE_CG_GLVERSION == MULLE_CG_GLES2
 #   define GL_GLEXT_PROTOTYPES
 #   define MULLE_CG_HAVE_MODERN_OPENGL 1
+#   if defined( MULLE_CG_USE_AEX_GL)
+#    include <mulle-aex-gl/gl_es2_impl.h>
+#   endif
 #   include <GLES2/gl2.h>
 #   include <GLES2/gl2ext.h>
 #  elif MULLE_CG_GLVERSION == MULLE_CG_GLES3 || MULLE_CG_GLVERSION == MULLE_CG_GLES3_2

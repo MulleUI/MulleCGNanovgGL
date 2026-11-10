@@ -85,6 +85,15 @@ Renders `image` through `shader` on a fullscreen quad into a new framebuffer-bac
 ```
 Same but uses a setup callback instead of a uniform array. The callback receives `(shader, userInfo)` after the shader is bound and before the quad is drawn.
 
+```objc
+- (void) setupForEffectRender;
+```
+Prepares the GL state for the fullscreen effect pass: blend, culling, depth,
+scissor and stencil tests disabled; RGBA color mask enabled. `CGContextSetupForEffectRender()`
+is the C entry point. The pass sets this state itself after NanoVG is suspended
+and does not inherit caller GL state. It does not restore the state afterwards;
+NanoVG re-establishes its own state on the next flush.
+
 ### 3.3. `CGContext+nanovg-gl.m` — Multiple Categories
 
 #### Category `CGContext(nanovgGLInit)` — NanoVG Context Lifecycle

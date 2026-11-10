@@ -471,7 +471,9 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
    MULLE_C_ASSERT( CGImageFlagPremultiplied == NVG_IMAGE_PREMULTIPLIED);
    MULLE_C_ASSERT( CGImageFlagNearest == NVG_IMAGE_NEAREST);
    MULLE_C_ASSERT( CGImageFlagMSAA == NVG_IMAGE_MSAA);
+   MULLE_C_ASSERT( CGImageFlagStencilLess == NVG_IMAGE_STENCIL_LESS);
    MULLE_C_ASSERT( CGImageFlagRBOLess == NVG_IMAGE_RBO_LESS);
+   MULLE_C_ASSERT( CGImageFlagDepth == NVG_IMAGE_DEPTH);
 
    // Tessellation assertions
    MULLE_C_ASSERT( CGTessellationSubdivision == NVG_TESS_SUBDIVISION);
@@ -557,11 +559,10 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
                                  allocator:(struct mulle_allocator *) allocator
 {
    void                          *gpuTexture;
+   GLint                         previousFramebuffer;
    GLuint                        tmpFramebuffer;
    GLint                         samplerType;
    struct CGBitmap               bitmap;
-   struct CGContextFramebuffer   next;
-   struct CGContextFramebuffer   previous;
    CGPixelSize                   bitmapSize;
    size_t                        size;
    BOOL                          isMultiSample;
@@ -580,17 +581,28 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
    bitmap.allocator = allocator ? allocator : &mulle_default_allocator;
    bitmap.bytes     = mulle_allocator_calloc( bitmap.allocator, 1, size);
    // flipped not flipped ?
-   bitmap.info      = CGBitmapInfoMake( bitmapSize, 0, CGBitmapEncodingFlipYRGBABytes);
+   if( [image textureFlags] & CGImageFlagPremultiplied)
+      bitmap.info = CGBitmapInfoMake( bitmapSize, 0, CGBitmapEncodingFlipYRGBAPremultipliedBytes);
+   else
+      bitmap.info = CGBitmapInfoMake( bitmapSize, 0, CGBitmapEncodingFlipYRGBABytes);
 
    glGenFramebuffers( 1, &tmpFramebuffer);
    CGContextCheckBackendError( self, "glGenFramebuffers");
 
+   //
+   // Read through a temporary FBO, but remember the real GL binding. Going
+   // through bindFramebuffer: here would make nvgluBindFramebuffer(NULL) cache
+   // this temporary FBO as its default, because it captures the default on
+   // first use. That default is deleted below, and the next snapshot read
+   // would target a dead framebuffer.
+   //
+   glGetIntegerv( GL_FRAMEBUFFER_BINDING, &previousFramebuffer);
+   glBindFramebuffer( GL_FRAMEBUFFER, tmpFramebuffer);
+   CGContextCheckBackendError( self, "glBindFramebuffer");
+
    isMultiSample = [image isMultiSample];
-   next          = CGContextFramebufferMakeWithOpenGLHandle( (void *) (uintptr_t) tmpFramebuffer,
-                                                             isMultiSample);
    samplerType   = isMultiSample ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
    gpuTexture    = [self gpuTextureForTextureID:[image textureID]];
-   previous      = [self bindFramebuffer:next];
    {
       glFramebufferTexture2D( GL_FRAMEBUFFER,
                               GL_COLOR_ATTACHMENT0,
@@ -607,7 +619,7 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
                                                             NVG_IMAGE_RBO_LESS);
          CGContextBFN(self)->bindDrawFramebuffer( _cgBackend.context, nvgResultFramebuffer);
          CGContextCheckBackendError( self, "nvgluBindDrawFramebuffer");
-         glBindFramebuffer( GL_READ_FRAMEBUFFER, (GLuint) (uintptr_t) next.handle);
+         glBindFramebuffer( GL_READ_FRAMEBUFFER, tmpFramebuffer);
          CGContextCheckBackendError( self, "glBindFramebuffer");
          glBlitFramebuffer( 0, 0, bitmapSize.width, bitmapSize.height,
                             0, 0, bitmapSize.width, bitmapSize.height,
@@ -627,12 +639,14 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
 #if defined( NANOVG_GLES3_IMPLEMENTATION)
       if( samplerType == GL_TEXTURE_2D_MULTISAMPLE)
       {
-         CGContextBFN(self)->bindFramebuffer( _cgBackend.context, NULL);
+         glBindFramebuffer( GL_FRAMEBUFFER, (GLuint) previousFramebuffer);
+         CGContextCheckBackendError( self, "glBindFramebuffer");
          CGContextBFN(self)->deleteFramebuffer( _cgBackend.context, nvgResultFramebuffer);
       }
 #endif
    }
-   [self bindFramebuffer:previous];
+   glBindFramebuffer( GL_FRAMEBUFFER, (GLuint) previousFramebuffer);
+   CGContextCheckBackendError( self, "glBindFramebuffer");
 
    glDeleteFramebuffers( 1, &tmpFramebuffer);
    CGContextCheckBackendError( self, "glDeleteFramebuffers");
@@ -656,6 +670,8 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
    void               *gpuTexture;
 
    encoding = CGBitmapEncodingFlipYRGBABytes;
+   if( [image textureFlags] & CGImageFlagPremultiplied)
+      encoding = CGBitmapEncodingFlipYRGBAPremultipliedBytes;
    format   = GL_RGBA;
    type     = GL_UNSIGNED_BYTE;
 
@@ -760,15 +776,22 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
    CGBitmapEncoding   encoding;
    GLenum             format;
    GLenum             type;
+   GLint              viewport[ 4];
    size_t             size;
+   int                gl_y;
 
+   //
+   // NanoVG composites with premultiplied alpha, so framebuffer readback is
+   // premultiplied, not straight RGBA.
+   //
    switch( fType)
    {
-   case CGFramebufferRGBABytes     : encoding = CGBitmapEncodingFlipYRGBABytes;
+   case CGFramebufferRGBABytes     : encoding = CGBitmapEncodingFlipYRGBAPremultipliedBytes;
                                      format   = GL_RGBA;
                                      type     = GL_UNSIGNED_BYTE;
                                      break;
-   case CGFramebufferRGBAFloats    : encoding = CGBitmapEncodingFlipYRGBABytes;
+   case CGFramebufferRGBAFloats    : encoding = CGBitmapEncodingWithPremultipliedAlpha(
+                                                    CGBitmapEncodingFlipYRGBAFloats);
                                      format   = GL_RGBA;
                                      type     = GL_FLOAT;
                                      break;
@@ -797,7 +820,25 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
    size            += 16;
    bitmap.bytes     = mulle_allocator_malloc( bitmap.allocator, size);
 
-   glReadPixels( (int) rect.origin.x,   (int) rect.origin.y,
+   //
+   // A script can call getImageData while NanoVG still has the frame's draw
+   // commands queued. Reading before they are flushed returns the cleared
+   // canvas, which reads as black. This is a no-op when nothing is pending,
+   // so the snapshot path (which reads after nvgEndFrame) is unaffected.
+   //
+   [self flushRender];
+
+   //
+   // CGContext rects have their origin in the top left, glReadPixels has it in
+   // the bottom left. A full frame read has y = 0 and is the same either way,
+   // which is why snapshots looked right, but any partial rect would come back
+   // mirrored and from the wrong band. The viewport is the pixel size of the
+   // render target and is set before the draw calls are queued.
+   //
+   glGetIntegerv( GL_VIEWPORT, viewport);
+   gl_y = viewport[ 3] - (int) (rect.origin.y + rect.size.height);
+
+   glReadPixels( (int) rect.origin.x,   gl_y,
                  (int) rect.size.width, (int) rect.size.height,
                  format,
                  type,

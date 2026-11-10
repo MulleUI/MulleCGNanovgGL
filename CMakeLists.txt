@@ -77,6 +77,36 @@ elseif( "${MULLE_PROJECT_TYPE}" STREQUAL "Library")
       endif()
    endif()
 
+   # Optional GL backend selection. The parent project's sourcetree config
+   # ("osmesa", "aex-gl") selects the software backend. A craftinfo can
+   # supply MULLE_CG_GLVERSION. On Linux the native default is GL3.2.
+   if( "$ENV{MULLE_SOURCETREE_CONFIG_NAME}" STREQUAL "osmesa")
+      set( MULLE_CG_GLVERSION 1)
+      set( MULLE_CG_USE_OSMESA ON)
+   elseif( "$ENV{MULLE_SOURCETREE_CONFIG_NAME}" STREQUAL "aex-gl" OR
+           "$ENV{MULLE_SOURCETREE_CONFIG_NAME}" STREQUAL "sdl-aex-gl")
+      set( MULLE_CG_GLVERSION 2)
+      set( MULLE_CG_USE_AEX_GL ON)
+   elseif( NOT MULLE_CG_GLVERSION)
+      if( CMAKE_SYSTEM_NAME STREQUAL "Linux")
+         set( MULLE_CG_GLVERSION 1)
+      endif()
+   endif()
+
+   # A craftinfo that only sets MULLE_CG_USE_AEX_GL still implies GLES2.
+   if( MULLE_CG_USE_AEX_GL)
+      set( MULLE_CG_GLVERSION 2)
+   endif()
+
+   if( MULLE_CG_USE_OSMESA)
+      find_library( OSMESA_LIBRARY NAMES OSMesa)
+      if( OSMESA_LIBRARY)
+         # Link before the GL dependency so libOSMesa wins the gl* symbol
+         # resolution for this library.
+         link_libraries( ${OSMESA_LIBRARY})
+      endif()
+   endif()
+
    if( LINK_PHASE)
       include( Dependencies OPTIONAL)
    endif()
@@ -90,6 +120,16 @@ elseif( "${MULLE_PROJECT_TYPE}" STREQUAL "Library")
       MULLE__NANOVG_GL_BUILD    # export nanovg_gl.h functions from this DLL
       MULLE__NANOVG_BUILD       # nanovg.c symbols are statically linked in, not dllimport
    )
+
+   if( MULLE_CG_USE_OSMESA)
+      target_compile_definitions( "${LIBRARY_COMPILE_TARGET}" PRIVATE MULLE_CG_USE_OSMESA=1)
+   endif()
+   if( MULLE_CG_USE_AEX_GL)
+      target_compile_definitions( "${LIBRARY_COMPILE_TARGET}" PRIVATE MULLE_CG_USE_AEX_GL=1)
+   endif()
+   if( MULLE_CG_GLVERSION)
+      target_compile_definitions( "${LIBRARY_COMPILE_TARGET}" PRIVATE MULLE_CG_GLVERSION=${MULLE_CG_GLVERSION})
+   endif()
    # Only CGContext+nanovg-gl.m needs to emit the nanovg GL implementation
    set_source_files_properties( src/CGContext+nanovg-gl.m PROPERTIES
       COMPILE_DEFINITIONS "DEFINE_NANOVG_GL_IMPLEMENTATION;NANOVG_GL_EXTENSION_SOURCE=\"${CMAKE_CURRENT_SOURCE_DIR}/src/nanovg_gl-extensions.inc\""

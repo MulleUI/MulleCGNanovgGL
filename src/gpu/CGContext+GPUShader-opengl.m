@@ -432,8 +432,6 @@ static GLuint   CGContextCompileShader( CGContext *self, char *source, int type,
       shader = 0;
    }
 
-   // According to the OpenGL documentation, calling glDeleteShader() with
-   // a parameter of 0 has no effect
    if( geometry)
       glDetachShader( shader, geometry);
    if( fragment)
@@ -442,13 +440,6 @@ static GLuint   CGContextCompileShader( CGContext *self, char *source, int type,
       glDetachShader( shader, vertex);
 
    CGContextCheckBackendError( self, "after glDetachShader");
-
-   glDeleteShader( geometry);
-   CGContextCheckBackendError( self, "after glDeleteShader");
-   glDeleteShader( fragment);
-   CGContextCheckBackendError( self, "after glDeleteShader");
-   glDeleteShader( vertex);
-   CGContextCheckBackendError( self, "after glDeleteShader");
 
    return( (CGShaderID) shader);
 }

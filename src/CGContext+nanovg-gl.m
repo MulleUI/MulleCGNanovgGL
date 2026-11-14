@@ -387,10 +387,11 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
 {
    char   *s;
 
-   s = MulleObjC_asprintf( "%s%s%s%s%s",
+   s = MulleObjC_asprintf( "%s%s%s%s%s%s",
                            [[self class] nanoVGBackendUTF8String],
                            _cgBackend.flags & NVG_ANTIALIAS ? " EdgeAA" : "",
                            _cgBackend.flags & NVG_CLEARTYPE ? " ClearType" : "",
+                           _cgBackend.flags & NVG_EMOJI ? " Emoji" : "",
                            _cgBackend.flags & NVG_STENCIL_STROKES ? " Stencil" : "",
                            _cgBackend.flags & NVG_MSAA ? " MSAA" : "");
    return( s);
@@ -482,6 +483,7 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
    flags  = (options & UIGraphicsEdgeAntiAliasing)  ? NVG_ANTIALIAS : 0;
    flags |= (options & UIGraphicsUseStencilStrokes) ? NVG_STENCIL_STROKES : 0;
    flags |= (options & UIGraphicsUseClearType)      ? NVG_CLEARTYPE : 0;
+   flags |= (options & UIGraphicsUseColorEmoji)     ? NVG_EMOJI : 0;
    flags |= (options & UIGraphicsNoDrawing)         ? NVG_NO_DRAWING : 0;
    flags |= (options & UIGraphicsPathOnly)          ? NVG_PATH_ONLY  : 0;
 #ifdef DEBUG

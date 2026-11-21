@@ -2,6 +2,8 @@
 
 # mulle-cg-nanovg-gl
 
+GL errors or bad text bounds only here: verify the backend, not caller.
+
 Use this topic when user code already draws through `MulleCG`, but the failure only shows up on this NanoVG/OpenGL backend: GL error spam, missing draw output, shader compile/link failures, framebuffer readback trouble, or text bounds/row mismatches.
 
 ## Understand first

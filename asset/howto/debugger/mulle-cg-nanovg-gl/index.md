@@ -2,6 +2,8 @@
 
 # mulle-cg-nanovg-gl
 
+Only this backend broken? Check the GL function table and readback.
+
 Use this topic when you are debugging repo-local NanoVG/OpenGL behavior in this package, especially when a normal `MulleCG` API call turns into wrong text rows or bounds, backend bootstrap failures, or bad framebuffer/shader output only in this backend.
 
 ## Understand first

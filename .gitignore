@@ -52,3 +52,5 @@ D3D11-MUSINGS.md
 *.*-workspace
 research/
 *.old
+BUGREPORT-*.md
+FEATURE-*.md

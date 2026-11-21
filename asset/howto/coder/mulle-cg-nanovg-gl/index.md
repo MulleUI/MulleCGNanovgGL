@@ -2,6 +2,8 @@
 
 # mulle-cg-nanovg-gl
 
+OpenGL arm of the NanoVG bridge: function tables, GPU text, readback.
+
 Use this topic when you are changing the local NanoVG/OpenGL backend glue in this repo, or when a fix touches the text/layout and GPU behavior that this backend contributes to `MulleCG`.
 
 ## Understand first

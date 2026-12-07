@@ -1,5 +1,7 @@
 # MulleCGNanovgGL
 
+Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.
+
 #### Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.
 
 MulleCGNanovgGL provides the OpenGL implementation of the MulleCGNanovg backend.
@@ -37,59 +39,26 @@ Use this library when targeting desktop or OpenGL ES platforms.
 
 ## Add
 
-
-
-
-
-### Add MulleCGNanovgGL as a cmake subproject
-
-In your code include its header:
-
-``` c
-#include <MulleCGNanovgGL/MulleCGNanovgGL.h>
-```
-
-Add MulleCGNanovgGL and its dependencies to your `CMakeLists.txt` with
-[FetchContent](https://cmake.org/cmake/help/latest/module/FetchContent.html):
-
-``` cmake
-include( FetchContent)
-
-include_directories( SYSTEM "${CMAKE_BINARY_DIR}/include")
-
-set( MULLECGNANOVG_TAG "master" CACHE STRING "branch or tag to fetch MulleCGNanovg from")
-
-FetchContent_Declare( MULLECGNANOVG
-   GIT_REPOSITORY https://github.com/MulleUI/MulleCGNanovg.git
-   GIT_TAG        "${MULLECGNANOVG_TAG}")
-FetchContent_MakeAvailable( MULLECGNANOVG)
-
-set( MULLE__OBJC__TOOLS_TAG "master" CACHE STRING "branch or tag to fetch mulle-objc-tools from")
-
-FetchContent_Declare( MULLE__OBJC__TOOLS
-   GIT_REPOSITORY https://github.com/mulle-objc/mulle-objc-tools.git
-   GIT_TAG        "${MULLE__OBJC__TOOLS_TAG}")
-FetchContent_MakeAvailable( MULLE__OBJC__TOOLS)
-
-set( MULLECGNANOVGGL_TAG "master" CACHE STRING "branch or tag to fetch MulleCGNanovgGL from")
-
-FetchContent_Declare( MULLECGNANOVGGL
-   GIT_REPOSITORY https://github.com/MulleUI/MulleCGNanovgGL.git
-   GIT_TAG        "${MULLECGNANOVGGL_TAG}")
-FetchContent_MakeAvailable( MULLECGNANOVGGL)
-
-target_link_libraries( ${PROJECT_NAME} PUBLIC MulleCGNanovgGL)
-```
-
-Or add to your mulle-sde project with:
+Use [mulle-sde](https://mulle-sde.github.io/) to add MulleCGNanovgGL to your project:
 
 ``` sh
 mulle-sde add github:MulleUI/MulleCGNanovgGL
 ```
 
+To only add the sources of MulleCGNanovgGL with dependency
+sources use [clib](https://github.com/clibs/clib):
+
+
+``` sh
+clib install --out src/MulleUI MulleUI/MulleCGNanovgGL
+```
+
+Add `-isystem src/MulleUI` to your `CFLAGS` and compile all the sources that were downloaded with your project.
+
+
 ## Install
 
-Use [mulle-sde](//github.com/mulle-sde) to build and install MulleCGNanovgGL and all dependencies:
+Use [mulle-sde](https://mulle-sde.github.io/) to build and install MulleCGNanovgGL and all dependencies:
 
 ``` sh
 mulle-sde install --prefix /usr/local \

@@ -145,13 +145,13 @@ Returns the enum value: `CG_GL3_2`, `CG_GLES2`, `CG_GLES3_2`, or `CG_D3D11`.
 ```objc
 - (char *) nanovgInfoUTF8String;
 ```
-Returns a dynamically allocated string describing the NanoVG context capabilities (backend + flags like EdgeAA, ClearType, Stencil, MSAA). Caller must free.
+Returns a dynamically allocated string describing the NanoVG context capabilities (backend + flags like EdgeAA, ClearType, Emoji, Stencil, MSAA). Caller must free.
 
 ```objc
 - (void) _initNanoVGWithGraphicsOptions:(UIGraphicsOptions) options
                          nameUTF8String:(char *) nameUTF8String;
 ```
-Maps `UIGraphicsOptions` flags to NanoVG flags (`NVG_ANTIALIAS`, `NVG_STENCIL_STROKES`, `NVG_CLEARTYPE`, `NVG_NO_DRAWING`, `NVG_PATH_ONLY`, `NVG_MSAA`). Calls `_initGraphicsBackend`. Sets up trace names. Builds `_framebufferBits` for GL clear operations.
+Maps `UIGraphicsOptions` flags to NanoVG flags (`NVG_ANTIALIAS`, `NVG_STENCIL_STROKES`, `NVG_CLEARTYPE`, `NVG_EMOJI`, `NVG_NO_DRAWING`, `NVG_PATH_ONLY`, `NVG_MSAA`). Calls `_initGraphicsBackend`. Sets up trace names. Builds `_framebufferBits` for GL clear operations.
 
 ```objc
 - (void *) gpuTextureForImageID:(NSInteger) textureID;

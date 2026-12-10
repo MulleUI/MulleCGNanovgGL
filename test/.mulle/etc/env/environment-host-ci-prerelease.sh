@@ -143,24 +143,6 @@ export FREETYPE_BRANCH="prerelease"
 
 
 #
-# libbacktrace nodetype: ${LIBBACKTRACE_NODETYPE:-tar}
-#
-export LIBBACKTRACE_NODETYPE="git"
-
-
-#
-# libbacktrace url: ${LIBBACKTRACE_URL:-https://github.com/mulle-core/libbacktrace/archive/${MULLE_TAG}.tar.gz}
-#
-export LIBBACKTRACE_URL="https://github.com/mulle-core/libbacktrace.git"
-
-
-#
-# libbacktrace branch: ${LIBBACKTRACE_BRANCH}
-#
-export LIBBACKTRACE_BRANCH="prerelease"
-
-
-#
 # mulle-allocator nodetype: ${MULLE__ALLOCATOR_NODETYPE:-tar}
 #
 export MULLE__ALLOCATOR_NODETYPE="git"
@@ -320,6 +302,24 @@ export MULLE__GFX_URL="https://github.com/mulle-gfx/mulle-gfx.git"
 # mulle-gfx branch: ${MULLE__GFX_BRANCH}
 #
 export MULLE__GFX_BRANCH="prerelease"
+
+
+#
+# mulle-nanovg-color-emoji nodetype: ${MULLE__NANOVG__COLOR__EMOJI_NODETYPE:-tar}
+#
+export MULLE__NANOVG__COLOR__EMOJI_NODETYPE="git"
+
+
+#
+# mulle-nanovg-color-emoji url: ${MULLE__NANOVG__COLOR__EMOJI_URL:-https://github.com/MulleUI/mulle-nanovg-color-emoji/archive/${MULLE_TAG}.tar.gz}
+#
+export MULLE__NANOVG__COLOR__EMOJI_URL="https://github.com/MulleUI/mulle-nanovg-color-emoji.git"
+
+
+#
+# mulle-nanovg-color-emoji branch: ${MULLE__NANOVG__COLOR__EMOJI_BRANCH}
+#
+export MULLE__NANOVG__COLOR__EMOJI_BRANCH="prerelease"
 
 
 #

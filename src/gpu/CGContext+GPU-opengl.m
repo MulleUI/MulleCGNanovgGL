@@ -188,7 +188,16 @@
    CGContextRenderLog( "%#@ texture unit: %tu", image, index);
 
    gpuTexture  = [self gpuTextureForImageID:[image textureID]];
+#if MULLE_CG_GLVERSION == MULLE_CG_GLES2
+   //
+   // GLES2 has no multisampled textures: GL_TEXTURE_2D_MULTISAMPLE is an ES3
+   // (and desktop GL) token. An image bound here is never multisampled, so the
+   // plain 2D target is the only sampler type that exists.
+   //
+   samplerType = GL_TEXTURE_2D;
+#else
    samplerType = [image isMultiSample] ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
+#endif
 
    assert( GL_TEXTURE15 == GL_TEXTURE0 + 15);
    glActiveTexture( GL_TEXTURE0 + index);

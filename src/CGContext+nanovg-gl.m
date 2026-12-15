@@ -603,7 +603,17 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
    CGContextCheckBackendError( self, "glBindFramebuffer");
 
    isMultiSample = [image isMultiSample];
+#if MULLE_CG_GLVERSION == MULLE_CG_GLES2
+   //
+   // GLES2 has no multisampled textures: GL_TEXTURE_2D_MULTISAMPLE is an ES3
+   // (and desktop GL) token. An image read back here therefore is never
+   // multisampled and the plain 2D target is the only sampler type that exists.
+   //
+   (void) isMultiSample;
+   samplerType   = GL_TEXTURE_2D;
+#else
    samplerType   = isMultiSample ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
+#endif
    gpuTexture    = [self gpuTextureForTextureID:[image textureID]];
    {
       glFramebufferTexture2D( GL_FRAMEBUFFER,

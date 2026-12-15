@@ -1,6 +1,8 @@
 ## 0.2.0
 
 
+
+
 * README now shows how to embed MulleCGNanovgGL as a CMake subproject via FetchContent, alongside the existing mulle-sde instructions
 * API reference lists the ``NVG_EMOJI`` graphics flag and the `Emoji` capability reported by `nanovgInfoUTF8String`
 

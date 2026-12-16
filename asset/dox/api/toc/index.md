@@ -151,7 +151,7 @@ Returns a dynamically allocated string describing the NanoVG context capabilitie
 - (void) _initNanoVGWithGraphicsOptions:(UIGraphicsOptions) options
                          nameUTF8String:(char *) nameUTF8String;
 ```
-Maps `UIGraphicsOptions` flags to NanoVG flags (`NVG_ANTIALIAS`, `NVG_STENCIL_STROKES`, `NVG_CLEARTYPE`, `NVG_EMOJI`, `NVG_NO_DRAWING`, `NVG_PATH_ONLY`, `NVG_MSAA`). Calls `_initGraphicsBackend`. Sets up trace names. Builds `_framebufferBits` for GL clear operations.
+Maps `UIGraphicsOptions` flags to NanoVG flags (`NVG_ANTIALIAS`, `NVG_STENCIL_STROKES`, `NVG_CLEARTYPE`, `NVG_EMOJI`, `NVG_NO_DRAWING`, `NVG_PATH_ONLY`, `NVG_MSAA`). Calls `_initGraphicsBackend`. Prints a `nanovg context "%s" : %s` banner to stderr unconditionally — it is part of the context's observable stderr that the tool tests (`MulleUIVideoGenerator` frame.stderr goldens) pin, so it is NOT gated by `DEBUG`; only the `NVG_DEBUG` checks remain a DEBUG build feature. Sets up trace names. Builds `_framebufferBits` for GL clear operations.
 
 ```objc
 - (void *) gpuTextureForImageID:(NSInteger) textureID;
@@ -162,7 +162,7 @@ Returns the GPU-native texture handle (GLuint as `void *`) for a NanoVG image ID
 - (struct CGBitmap) RGBABytesBitmapOfImage:(CGImage *) image
                                   allocator:(struct mulle_allocator *) allocator;
 ```
-Reads back the RGBA bytes of a NanoVG image. On GLES2/GLES3 uses glReadPixels with a temporary framebuffer (since glGetTexImage is unavailable). On desktop GL, tries glGetTexImage in compatibility profile, falls back to framebuffer readback with MSAA resolve in core profile.
+Reads back the RGBA bytes of a NanoVG image. On GLES2/GLES3 uses glReadPixels with a temporary framebuffer (since glGetTexImage is unavailable). On desktop GL, tries glGetTexImage in compatibility profile, falls back to framebuffer readback with MSAA resolve in core profile. On GLES2 the source is always the plain `GL_TEXTURE_2D` target: GLES2 has no multisampled textures (`GL_TEXTURE_2D_MULTISAMPLE` is an ES3/desktop-only token), so an image read back there is never multisampled and the multi-sample sampler branch is compiled out.
 
 ```objc
 - (struct CGBitmap) readFramebufferBitmap:(CGPixelRect) rect
@@ -233,7 +233,7 @@ Sets `glViewport` from the frame info.
 ```
 GL viewport get/set (cached in `_viewport`).
 
-Additional internal methods for `glBlitFramebuffer`, `glFlush`, `glFinish`, `glMemoryBarrier`, and default/layer framebuffer size queries.
+Additional internal methods for `glBlitFramebuffer`, `glFlush`, `glFinish`, `glMemoryBarrier`, and default/layer framebuffer size queries. Image texture binding picks the sampler target the same way the readback path does: `GL_TEXTURE_2D_MULTISAMPLE` only for multisampled images, and always plain `GL_TEXTURE_2D` on GLES2, which has no multisampled textures.
 
 ### 3.5. `src/gpu/CGContext+GPUShader-opengl.m` — Category `CGContext(GPUShader)`
 

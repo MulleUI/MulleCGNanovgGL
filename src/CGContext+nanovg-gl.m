@@ -507,9 +507,13 @@ static char   *_CGNVGBackendErrorUTF8String( void *error)
    [self _initGraphicsBackend];
 
    assert( _cgBackend.context);
-#ifdef DEBUG
+   //
+   // The banner is part of the context's observable stderr, not a debugging
+   // extra: the tool tests (MulleUIVideoGenerator's frame.stderr goldens) pin
+   // it, so it must not depend on the build configuration. Only the NVG_DEBUG
+   // checks remain a DEBUG build feature.
+   //
    mulle_fprintf( stderr, "nanovg context \"%s\" : %s\n", nameUTF8String, [self nanovgInfoUTF8String]);
-#endif
 
    // we always set this
 #ifndef NVG_TRACECODE_DISABLED

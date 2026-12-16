@@ -7,7 +7,7 @@
 - `CGNanoVGBackendFunctionTable` is the only repo-local exported hook. If you change framebuffer behavior, keep the table and the `_initNanovg` assignment in sync.
 - Do not create or destroy NanoVG font/context objects outside the existing locked paths in `src/CGContext+nanovg-gl.m`; both font init and graphics init are wrapped by `CGLayoutContextFreeTypeLock`.
 - On Windows the GL loader runs only for drawing contexts. `NVG_FONT_ONLY` and `NVG_NO_DRAWING` skip that path.
-- A `DEBUG` build unconditionally sets `NVG_DEBUG` in both font-only and drawing NanoVG context flags (`src/CGContext+nanovg-gl.m:43-46`, `src/CGContext+nanovg-gl.m:452-454`), and prints the context name and backend info string at init.
+- A `DEBUG` build unconditionally sets `NVG_DEBUG` in both font-only and drawing NanoVG context flags (`src/CGContext+nanovg-gl.m:43-46`, `src/CGContext+nanovg-gl.m:452-454`). The context name and backend info string banner prints at init in every build, because the tool tests pin it; only the `NVG_DEBUG` checks are debug-only.
 - `_initNanoVGWithGraphicsOptions:nameUTF8String:` (`src/CGContext+nanovg-gl.m:372`) asserts that all MulleCG enum values match their NanoVG counterparts (composite ops, blend factors, line caps, text alignment, image flags, tessellation modes, winding directions). If a new enum value is added to `MulleCG` without a corresponding NanoVG entry, these assertions fail.
 - The `_checkBackendError:` helper (`src/CGContext+nanovg-gl.m:220`) returns early when `_backend == UIGraphicsBackendNone`, so GL error checks are harmless in path-only or font-only contexts.
 

@@ -30,14 +30,14 @@ mulle-sde code search shaderHeaderUTF8String
 ## Local verifier delta
 
 - No repo-local `MULLE_*_TRACE` or similar environment variables showed up here. Use the shared `debug` howto for generic `mulle-sde` debug/sanitizer workflow.
-- The real local switch is a `DEBUG` build: `src/CGContext+nanovg-gl.m` adds `NVG_DEBUG` for both font-only and drawing contexts, and prints `nanovg context "<name>" : <backend+flags>` on context creation.
+- The real local switch is a `DEBUG` build: `src/CGContext+nanovg-gl.m` adds `NVG_DEBUG` for both font-only and drawing contexts. The context banner `nanovg context "<name>" : <backend+flags>` prints on context creation in every build, so the tool tests can pin it in Release too.
 - `UIGraphicsTraceDrawCalls` is the backend-specific draw trace knob. It calls `nvgTrace( ..., stderr)` unless compiled with `NVG_TRACECODE_DISABLED`, in which case you get the explicit line `nvg trace not available (NVG_TRACECODE_DISABLED)`.
 - Backend error checks are concrete here: `CGContextCheckBackendError`/`assertNoBackendError:` report backend name, GL symbolic error, hex code, and a human string such as `Wrong or no framebuffer selected`.
 - Shader failures already self-report to `stderr`: compile errors include shader stage and name; link errors include shader name; `_debuggingFlags` adds shader-version logging in `src/gpu/CGContext+GPUShader-opengl.m`.
 
 ## Primary local workflow
 
-1. Reproduce in a `DEBUG` build first; this backend only emits its NanoVG context banner and `NVG_DEBUG` checks there.
+1. Reproduce in a `DEBUG` build first; this backend only emits its `NVG_DEBUG` checks there (the context banner prints in every build).
 2. If you own context creation, add `UIGraphicsTraceDrawCalls` and capture `stderr` before changing code.
 3. For text-only failures, reduce to `CGLayoutContext` behavior first. The short tests in `test/01-nogl` and `test/50-layoutcontext` are the local oracle for row stride, multiline splitting, and visual bounds.
 4. For GPU failures, stop on the first `CGContextCheckBackendError` line or shader compile/link log. Later symptoms are usually fallout.
